@@ -1,5 +1,6 @@
 # base
 ualfred
 click
+dataclass-click~=1.0.4
 
 -r afw_time/requirements.txt

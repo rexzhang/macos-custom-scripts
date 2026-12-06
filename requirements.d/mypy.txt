@@ -1,0 +1,4 @@
+# mypy toolchain: 独立依赖组, 仅类型检查场景安装
+-r requirements.txt
+
+mypy~=2.4.1

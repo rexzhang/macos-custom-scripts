@@ -1,5 +1,6 @@
 import uuid
 from logging import Logger
+from typing import Any
 
 from afw_runtime import AFWFuncAbc, AFWResponse
 
@@ -9,6 +10,9 @@ class AFWFunc(AFWFuncAbc):
     _tips = False
 
     def make_responses_from_uuid(self) -> list[AFWResponse]:
+        if self._uuid is None:
+            return []
+
         return [
             AFWResponse(
                 title=str(self._uuid),
@@ -38,7 +42,7 @@ class AFWFunc(AFWFuncAbc):
             ),
         ]
 
-    def append_tips(self):
+    def append_tips(self) -> None:
         example1 = "uuid 4"
         example2 = "uuid 8d402c08-8155-11ee-9f73-a45e60bae6e9"
         self.responses += [
@@ -80,7 +84,7 @@ class AFWFunc(AFWFuncAbc):
 
         return u
 
-    def _createa_responses(self):
+    def _createa_responses(self) -> None:
         if self._uuid:
             self.append_responses(self.make_responses_from_uuid())
 
@@ -96,5 +100,5 @@ class AFWFunc(AFWFuncAbc):
         return
 
 
-def main(args: list[str], logger: Logger) -> list[dict]:
+def main(args: list[str], logger: Logger) -> list[dict[str, Any]]:
     return AFWFunc(args, logger)()

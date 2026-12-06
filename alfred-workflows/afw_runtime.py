@@ -1,5 +1,6 @@
 import dataclasses
 from logging import Logger
+from typing import Any
 
 from ualfred import (
     ICON_ACCOUNT,
@@ -67,10 +68,10 @@ class AFWResponse:
     subtitle: str | None = None
     icon: str = ICON_INFO
 
-    arg: str | None = None
+    arg: str | int | None = None
     valid: bool = True
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.arg is not None:
             return
 
@@ -78,8 +79,8 @@ class AFWResponse:
             self.arg = self.title
 
 
-def afw_responses_to_feedback(responses: list[AFWResponse]) -> list[dict]:
-    result = list()
+def afw_responses_to_feedback(responses: list[AFWResponse]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = list()
     for obj in responses:
         data = dataclasses.asdict(obj)
         for k in list(data.keys()):
@@ -109,15 +110,17 @@ class AFWFuncAbc:
         self.logger = logger
         self.responses = list()
 
-    def append_response(self, response: AFWResponse):
+    def append_response(self, response: AFWResponse) -> None:
         self.responses.append(response)
 
-    def append_responses(self, responses: list[AFWResponse]):
+    def append_responses(self, responses: list[AFWResponse]) -> None:
         self.responses += responses
 
     @staticmethod
-    def _afw_response_to_feedback_data(responses: list[AFWResponse]) -> list[dict]:
-        result = list()
+    def _afw_response_to_feedback_data(
+        responses: list[AFWResponse],
+    ) -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = list()
         for obj in responses:
             data = dataclasses.asdict(obj)
             for k in list(data.keys()):
@@ -131,16 +134,16 @@ class AFWFuncAbc:
     def get_reponse_error(self, message: str) -> AFWResponse:
         return AFWResponse(title=message, icon=self.icon_error, valid=False)
 
-    def _process(self) -> bool:
+    def _process(self) -> None:
         raise NotImplementedError
 
-    def __call__(self) -> list[dict]:
+    def __call__(self) -> list[dict[str, Any]]:
         self.logger.debug(self.args)
 
         try:
             self._process()
         except AFWException as e:
-            self.append_response(self.get_reponse_error(e))
+            self.append_response(self.get_reponse_error(str(e)))
             return self._afw_response_to_feedback_data(self.responses)
 
         if not self.responses:

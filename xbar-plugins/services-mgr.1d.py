@@ -17,6 +17,7 @@ import tomllib
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 SUDO_EXECUTABLE = "/usr/bin/sudo"
 CONFIG_FILE_NAME = "services-mgr.toml"
@@ -51,7 +52,7 @@ class Service:
 
 
 def load_config() -> list[Service]:
-    data = None
+    data: dict[str, Any] | list[Any] | None = None
     for cf_path in CONFIG_FILE_PATHS:
         cf_filename = cf_path.joinpath(CONFIG_FILE_NAME)
         try:
@@ -70,11 +71,11 @@ def load_config() -> list[Service]:
         print(f"Can't found configuration file <{CONFIG_FILE_NAME}>")
         exit()
 
-    if "services" not in data:
+    if not isinstance(data, dict) or "services" not in data:
         print(f"Configuration file format error <{cf_filename}>")
         exit()
 
-    services = list()
+    services: list[Service] = list()
     for item in data["services"]:
         # TODO: do something, check it...
         try:
@@ -86,7 +87,7 @@ def load_config() -> list[Service]:
 
 
 def get_services_status(services: list[Service]) -> list[Service]:
-    data = list()
+    data: list[Service] = list()
 
     for index in range(len(services)):
         service = services[index]
@@ -120,8 +121,8 @@ def get_services_status(services: list[Service]) -> list[Service]:
     return data
 
 
-def _convert_shell_call_to_menu_str(shell_call: list[str]) -> str:
-    if len(shell_call) == 0:
+def _convert_shell_call_to_menu_str(shell_call: list[str] | None) -> str:
+    if not shell_call:
         return ""
 
     result = f"'{shell_call[0]}'"
@@ -131,7 +132,7 @@ def _convert_shell_call_to_menu_str(shell_call: list[str]) -> str:
     return result
 
 
-def print_menu(services: list[Service]):
+def print_menu(services: list[Service]) -> None:
     print("Smgr")
     print("---")
 
@@ -164,7 +165,7 @@ def print_menu(services: list[Service]):
     print("Refresh | refresh=true")
 
 
-def main():
+def main() -> None:
     services = load_config()
     services = get_services_status(services)
     print_menu(services)

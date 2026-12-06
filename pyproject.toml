@@ -1,2 +1,12 @@
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["alfred-workflows", "spotlight-actions", "xbar-plugins"]
+
+[[tool.mypy.overrides]]
+# ualfred 无 py.typed
+module = ["ualfred.*"]
+ignore_missing_imports = true
+
 [tool.isort]
 profile = "black"

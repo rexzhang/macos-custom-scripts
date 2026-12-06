@@ -5,30 +5,39 @@ import json
 import logging
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated
 from uuid import uuid4
 from zipfile import ZipFile
 
 import click
+from dataclass_click import argument, dataclass_click
 from ualfred import Workflow3
 
 AFW_RUNTIME_FILES = ["afw.py", "afw_runtime.py"]
-AFW_REQUIREMENTS = ["click", "ualfred"]
+AFW_REQUIREMENTS = ["click", "dataclass-click~=1.0.4", "ualfred"]
 
 AFW_WORKFLOW_BASIC_FILES = ["info.plist", "main.py"]
 
 
 @click.group()
-def cli():
+def cli() -> None:
     pass
 
 
+@dataclass
+class BuildArgs:
+    workflow_path: Annotated[str, argument()]
+
+
 @cli.command()
-@click.argument("workflow_path")
-def build(workflow_path: str):
+@dataclass_click(BuildArgs, kw_name="args")
+def build(args: BuildArgs) -> None:
+    """Build an Alfred workflow package."""
     logging.basicConfig(level=logging.INFO)
 
-    workflow_path = Path(".").joinpath(workflow_path)
+    workflow_path = Path(".").joinpath(args.workflow_path)
 
     # load package info
     with open(workflow_path.joinpath("package.json")) as f:
@@ -68,13 +77,13 @@ def build(workflow_path: str):
 
     logging.info("Add 3rd depends files...")
     build_path_str_length = len(str(build_path)) + 1
-    for file in build_path.rglob("*"):
-        if file.suffix == ".pyc" or file.name == "__pycache__":
+    for dep_file in build_path.rglob("*"):
+        if dep_file.suffix == ".pyc" or dep_file.name == "__pycache__":
             continue
 
-        arc_name = str(file)[build_path_str_length:]
+        arc_name = str(dep_file)[build_path_str_length:]
         logging.info(arc_name)
-        package_file.write(file, arcname=arc_name)
+        package_file.write(dep_file, arcname=arc_name)
 
     logging.info("Add workflow files...")
     workflow_files: list[str] = AFW_WORKFLOW_BASIC_FILES
@@ -82,18 +91,18 @@ def build(workflow_path: str):
     if icon_file:
         workflow_files.append(icon_file)
 
-    for file in workflow_files:
-        package_file.write(workflow_path.joinpath(file), arcname=file)
+    for name in workflow_files:
+        package_file.write(workflow_path.joinpath(name), arcname=name)
 
-    for file in AFW_RUNTIME_FILES:
-        package_file.write(file)
+    for name in AFW_RUNTIME_FILES:
+        package_file.write(name)
 
     package_file.close()
 
     logging.info(f"Create Alfred workflow[{package_path}] finished.")
 
 
-def afw_entry(workflow):
+def afw_entry(workflow: Workflow3) -> None:
     # The Workflow3 instance will be passed to the function
     # you call from `Workflow3.run`.
     # Not super useful, as the `wf` object created in
@@ -112,7 +121,8 @@ def afw_entry(workflow):
     args = workflow.args[1:]
 
     # Do stuff here ...
-    from main import main as afw_workflow_main
+    # NOTE: main.py only exists inside the built workflow bundle
+    from main import main as afw_workflow_main  # type: ignore[import-not-found]
 
     feedback = afw_workflow_main(args, workflow.logger)
 
@@ -127,9 +137,15 @@ def afw_entry(workflow):
     workflow.send_feedback()
 
 
+@dataclass
+class CallArgs:
+    query: Annotated[str, argument(default="")] = ""
+
+
 @cli.command()
-@click.argument("query", default="")
-def call(query):
+@dataclass_click(CallArgs, kw_name="args")
+def call(args: CallArgs) -> None:
+    """Call the workflow entry as Alfred does."""
     # Create a global `Workflow3` object
     wf = Workflow3()
     # Call your entry function via `Workflow3.run()` to enable its
@@ -138,12 +154,18 @@ def call(query):
     sys.exit(wf.run(afw_entry))
 
 
+@dataclass
+class TestArgs:
+    workflow_path: Annotated[str, argument()]
+    query: Annotated[str, argument(default="")] = ""
+
+
 @cli.command()
-@click.argument("workflow_path")
-@click.argument("query", default="")
-def test(workflow_path: str, query: str):
+@dataclass_click(TestArgs, kw_name="args")
+def test(args: TestArgs) -> None:
+    """Test a workflow main module with a query."""
     try:
-        module = importlib.import_module(workflow_path, "main")
+        module = importlib.import_module(args.workflow_path, "main")
     except ImportError as e:
         print(e)
         exit(1)
